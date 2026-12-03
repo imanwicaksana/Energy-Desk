@@ -17,6 +17,11 @@ const tableHead = document.querySelector('[data-table-head]');
 const tableBody = document.querySelector('[data-table-body]');
 const tableSearch = document.querySelector('[data-table-search]');
 const categoryFilter = document.querySelector('[data-category-filter]');
+const validityFilter = document.querySelector('[data-validity-filter]');
+const effectiveDateForm = document.querySelector('[data-effective-date-form]');
+const effectiveDateInput = document.querySelector('[data-effective-date]');
+const todayDateButton = document.querySelector('[data-effective-date-today]');
+const effectiveDateLabel = document.querySelector('[data-effective-date-label]');
 const tableEmpty = document.querySelector('[data-table-empty]');
 const tableCount = document.querySelector('[data-table-count]');
 const pageSummary = document.querySelector('[data-page-summary]');
@@ -43,7 +48,32 @@ const itemName = (item) => isFuelData() ? item.produk : item.golongan;
 const itemCategory = (item) => isFuelData() ? (item.jenis || item.wilayah) : item.kategori;
 const itemPrice = (item) => Number(isFuelData() ? item.harga : item.tarif_rp_per_kwh);
 const itemPower = (item) => isFuelData() ? item.satuan : item.batas_daya;
+const itemEffectiveStart = (item) => isFuelData() ? item.berlaku_mulai : item.periode_mulai;
+const itemEffectiveEnd = (item) => isFuelData() ? item.berlaku_sampai : item.periode_selesai;
 const dash = '\u2014';
+
+function formatDate(value) {
+    if (typeof value !== 'string' || value.trim() === '') return dash;
+
+    const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
+    return Number.isNaN(date.getTime())
+        ? value
+        : new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
+}
+
+function todayInJakarta() {
+    const dateParts = new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        timeZone: 'Asia/Jakarta',
+    }).formatToParts(new Date()).reduce((parts, { type, value }) => {
+        parts[type] = value;
+        return parts;
+    }, {});
+
+    return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+}
 
 function formatRupiah(value) {
     const amount = Number(value);
@@ -106,6 +136,7 @@ function resetWorkflowMessage() {
 function visibleRows() {
     const query = tableSearch.value.trim().toLocaleLowerCase('id');
     const category = categoryFilter.value;
+    const validityStart = validityFilter.value;
 
     return currentRows
         .filter((item) => {
@@ -113,17 +144,20 @@ function visibleRows() {
                 .filter((value) => typeof value === 'string' || typeof value === 'number')
                 .some((value) => String(value).toLocaleLowerCase('id').includes(query));
             const matchesCategory = category === '' || itemCategory(item) === category;
+            const matchesValidity = validityStart === '' || itemEffectiveStart(item) === validityStart;
 
-            return matchesQuery && matchesCategory;
+            return matchesQuery && matchesCategory && matchesValidity;
         })
         .sort((left, right) => {
             const leftValue = sortKey === 'price' ? itemPrice(left)
                 : sortKey === 'name' ? (itemName(left) || '')
                     : sortKey === 'category' ? (itemCategory(left) || '')
+                        : sortKey === 'validity' ? (itemEffectiveStart(left) || '')
                         : (itemPower(left) || '');
             const rightValue = sortKey === 'price' ? itemPrice(right)
                 : sortKey === 'name' ? (itemName(right) || '')
                     : sortKey === 'category' ? (itemCategory(right) || '')
+                        : sortKey === 'validity' ? (itemEffectiveStart(right) || '')
                         : (itemPower(right) || '');
             const comparison = typeof leftValue === 'number'
                 ? leftValue - rightValue
@@ -139,6 +173,7 @@ function renderTableHeaders() {
         { key: 'power', label: isFuelData() ? 'SATUAN' : 'DAYA' },
         { key: 'price', label: isFuelData() ? 'HARGA JUAL' : 'TARIF / KWH' },
         { key: 'category', label: isFuelData() ? 'WILAYAH / JENIS' : 'KATEGORI' },
+        { key: 'validity', label: 'PERIODE BERLAKU' },
     ];
     const row = document.createElement('tr');
 
@@ -342,6 +377,18 @@ function renderRows() {
         categoryLabel.textContent = itemCategory(item) || dash;
         categoryCell.append(categoryLabel);
         row.append(categoryCell);
+
+        const validityCell = document.createElement('td');
+        validityCell.className = 'validity-cell';
+        const effectiveStart = itemEffectiveStart(item);
+        const effectiveEnd = itemEffectiveEnd(item);
+        validityCell.textContent = effectiveStart ? formatDate(effectiveStart) : 'Tidak dicantumkan';
+        const validityEnd = document.createElement('small');
+        validityEnd.textContent = effectiveEnd
+            ? `s.d. ${formatDate(effectiveEnd)}`
+            : effectiveStart ? 'Belum ada tanggal akhir' : 'Periode tidak tersedia';
+        validityCell.append(validityEnd);
+        row.append(validityCell);
         tableBody.append(row);
     });
 
@@ -357,7 +404,10 @@ function renderRows() {
 
 function renderFilters() {
     const previousValue = categoryFilter.value;
+    const previousValidity = validityFilter.value;
     const categories = [...new Set(currentRows.map(itemCategory).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right, 'id'));
+    const validityDates = [...new Set(currentRows.map(itemEffectiveStart).filter(Boolean))]
         .sort((left, right) => left.localeCompare(right, 'id'));
     categoryFilter.replaceChildren();
     const allOption = document.createElement('option');
@@ -373,6 +423,21 @@ function renderFilters() {
     });
 
     categoryFilter.value = categories.includes(previousValue) ? previousValue : '';
+
+    validityFilter.replaceChildren();
+    const allValidityOption = document.createElement('option');
+    allValidityOption.value = '';
+    allValidityOption.textContent = 'Semua tanggal';
+    validityFilter.append(allValidityOption);
+
+    validityDates.forEach((date) => {
+        const option = document.createElement('option');
+        option.value = date;
+        option.textContent = formatDate(date);
+        validityFilter.append(option);
+    });
+
+    validityFilter.value = validityDates.includes(previousValidity) ? previousValidity : '';
 }
 
 function renderDashboard() {
@@ -380,21 +445,23 @@ function renderDashboard() {
     renderFilters();
     renderRows();
     renderChart(visibleRows());
-    const date = currentMeta.tanggal;
-    dataAsOf.textContent = date ? `Data per ${date}` : 'Tanggal data tercantum dari API';
+    const date = currentMeta.tanggal || effectiveDateInput.value;
+    dataAsOf.textContent = `Berlaku pada ${formatDate(date)}`;
+    effectiveDateLabel.textContent = `Tanggal acuan: ${formatDate(effectiveDateInput.value)}`;
     energyContent.hidden = false;
     energyStatus.hidden = true;
 }
 
-async function loadEnergyData(resource, refresh = false) {
+async function loadEnergyData(resource, refresh = false, effectiveDate = effectiveDateInput.value) {
     activeEnergyResource = resource;
     activeController?.abort();
     activeController = new AbortController();
     const requestController = activeController;
     setLoadingState();
 
-    if (!refresh && energyCache.has(resource)) {
-        const cached = energyCache.get(resource);
+    const cacheKey = `${resource}:${effectiveDate}`;
+    if (!refresh && energyCache.has(cacheKey)) {
+        const cached = energyCache.get(cacheKey);
         if (activeController === requestController && activeEnergyResource === resource) {
             apiRows = cached.data;
             currentRows = [...apiRows];
@@ -408,7 +475,8 @@ async function loadEnergyData(resource, refresh = false) {
     }
 
     try {
-        const response = await fetch(`/api/energi/${resource}`, {
+        const query = new URLSearchParams({ tanggal: effectiveDate });
+        const response = await fetch(`/api/energi/${resource}?${query}`, {
             headers: { Accept: 'application/json' },
             signal: requestController.signal,
         });
@@ -436,7 +504,7 @@ async function loadEnergyData(resource, refresh = false) {
             return;
         }
 
-        energyCache.set(resource, { data: payload.data, meta: payload.meta || {} });
+        energyCache.set(cacheKey, { data: payload.data, meta: payload.meta || {} });
         apiRows = payload.data;
         currentRows = [...apiRows];
         currentMeta = payload.meta || {};
@@ -477,6 +545,7 @@ function spreadsheetColumns() {
             { label: 'Satuan', key: 'satuan' },
             { label: 'Wilayah', key: 'wilayah' },
             { label: 'Berlaku Mulai', key: 'berlaku_mulai' },
+            { label: 'Berlaku Sampai', key: 'berlaku_sampai' },
             { label: 'Dasar Hukum', key: 'dasar_hukum' },
         ]
         : [
@@ -486,6 +555,7 @@ function spreadsheetColumns() {
             { label: 'Subsidi', key: 'subsidi', type: 'boolean' },
             { label: 'Tarif (Rp/kWh)', key: 'tarif_rp_per_kwh', type: 'price' },
             { label: 'Periode Mulai', key: 'periode_mulai' },
+            { label: 'Periode Selesai', key: 'periode_selesai' },
             { label: 'Dasar Hukum', key: 'dasar_hukum' },
         ];
 }
@@ -773,8 +843,24 @@ energyTabs.forEach((tab) => {
         });
         tableSearch.value = '';
         categoryFilter.value = '';
+        validityFilter.value = '';
         loadEnergyData(tab.dataset.energyTab);
     });
+});
+
+const initialDate = todayInJakarta();
+effectiveDateInput.value = initialDate;
+effectiveDateForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!effectiveDateForm.reportValidity()) return;
+
+    importNotice.hidden = true;
+    loadEnergyData(activeEnergyResource, true, effectiveDateInput.value);
+});
+todayDateButton.addEventListener('click', () => {
+    effectiveDateInput.value = todayInJakarta();
+    importNotice.hidden = true;
+    loadEnergyData(activeEnergyResource, true, effectiveDateInput.value);
 });
 
 document.querySelector('[data-refresh]').addEventListener('click', () => {
@@ -784,6 +870,7 @@ document.querySelector('[data-refresh]').addEventListener('click', () => {
 
 tableSearch.addEventListener('input', updateRenderedData);
 categoryFilter.addEventListener('change', updateRenderedData);
+validityFilter.addEventListener('change', updateRenderedData);
 tableHead.addEventListener('click', (event) => {
     const button = event.target.closest('[data-sort-key]');
     if (!button) return;

@@ -117,6 +117,10 @@ button { color: inherit; }
 .button-outline { border: 1px solid #DCE6ED; background: white; color: var(--navy); }
 .button-outline:hover { border-color: #A9D6E4; background: #F4FBFD; }
 .refresh-icon { color: var(--blue); font-size: 17px; }
+.date-selector { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: -8px 0 20px; padding: 11px 13px; border: 1px solid #E5EDF2; border-radius: 7px; background: #FBFCFD; }
+.date-selector label { color: #64788D; font-size: 10px; font-weight: 700; }
+.date-selector input { min-height: 32px; padding: 0 8px; border: 1px solid #E3EAF0; border-radius: 5px; background: white; color: var(--navy); font: inherit; font-size: 10px; }
+.date-selector > span { margin-left: auto; color: #8A99A7; font-size: 9px; }
 .energy-tabs { display: flex; align-items: stretch; gap: 23px; border-bottom: 1px solid var(--line); }
 .energy-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 0 0 13px; border: 0; background: none; color: #7F8E9E; cursor: pointer; font-size: 11px; font-weight: 700; }
 .energy-tab::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: transparent; content: ''; }
@@ -146,6 +150,7 @@ button { color: inherit; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel-eyebrow { color: #8C9AA8; font-size: 8px; font-weight: 800; letter-spacing: 1.1px; }
 .panel-heading h3, .data-panel-head h3 { margin: 5px 0 0; color: var(--navy); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: -.3px; }
+.dataset-period { display: block; margin-top: 4px; color: #8192A2; font-size: 9px; }
 .panel-badge { display: inline-flex; align-items: center; gap: 5px; color: #8A9AA8; font-size: 8px; }
 .panel-badge i { width: 6px; height: 6px; border-radius: 50%; background: #50BD96; }
 .chart-wrap { width: 100%; min-height: 210px; overflow: hidden; margin-top: 13px; }
@@ -198,6 +203,7 @@ button { color: inherit; }
 .energy-table td:first-child { color: var(--navy); font-weight: 700; }
 .energy-table td.price-cell { color: var(--blue); font-size: 10px; font-weight: 800; }
 .energy-table td small { display: block; margin-top: 2px; color: #98A4AE; font-size: 8px; font-weight: 500; }
+.energy-table td.validity-cell { min-width: 145px; color: #536B81; font-weight: 600; }
 .energy-category { display: inline-block; padding: 4px 6px; border-radius: 4px; background: #EEF6FA; color: #4E7890; font-size: 8px; }
 .energy-category.is-subsidized { background: #EAF7F1; color: #39876B; }
 .table-empty { display: flex; min-height: 160px; flex-direction: column; align-items: center; justify-content: center; color: #8593A1; text-align: center; }
@@ -314,6 +320,9 @@ button { color: inherit; }
     .section-heading { align-items: flex-start; flex-direction: column; gap: 14px; margin-bottom: 22px; }
     .section-heading h2 { font-size: 29px; }
     .section-heading > .button { align-self: flex-start; }
+    .date-selector { align-items: flex-start; }
+    .date-selector label { flex-basis: 100%; }
+    .date-selector > span { flex-basis: 100%; margin-left: 0; }
     .energy-tabs { gap: 15px; }
     .energy-tab { gap: 6px; font-size: 9px; }
     .tab-date { font-size: 8px; }
@@ -360,7 +369,7 @@ button { color: inherit; }
 @media print {
     @page { margin: 12mm; }
     body { color: #17314E; font-size: 10pt; }
-    .site-header, .hero, .section-heading > .button, .energy-tabs, .energy-status, .summary-grid, .analysis-grid, .table-toolbar, .data-actions, .pagination, .file-studio-section, .site-footer, .import-notice { display: none !important; }
+    .site-header, .hero, .section-heading > .button, .date-selector, .energy-tabs, .energy-status, .summary-grid, .analysis-grid, .table-toolbar, .data-actions, .pagination, .file-studio-section, .site-footer, .import-notice { display: none !important; }
     .dashboard-section { width: 100%; padding: 0; }
     .section-heading { display: block; margin-bottom: 10mm; }
     .section-kicker { font-size: 8pt; }

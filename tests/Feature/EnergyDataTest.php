@@ -45,25 +45,69 @@ class EnergyDataTest extends TestCase
         Http::preventStrayRequests();
 
         Http::fake([
-            'https://use.apiindonesia.id/api/v1/energi/bbm' => Http::response([
+            'https://use.apiindonesia.id/api/v1/energi/bbm*' => Http::response([
                 'success' => true,
                 'data' => [
                     [
                         'produk' => 'Pertalite RON 90 (JBKP)',
                         'harga' => 10000,
                         'satuan' => 'Rp/liter',
+                        'berlaku_mulai' => '2022-09-03',
+                        'berlaku_sampai' => null,
                     ],
                 ],
                 'meta' => ['tanggal' => '2026-11-25'],
             ]),
         ]);
 
-        $this->getJson('/api/energi/bbm')
+        $this->getJson('/api/energi/bbm?tanggal=2026-11-25')
             ->assertOk()
-            ->assertJsonPath('data.0.produk', 'Pertalite RON 90 (JBKP)');
+            ->assertJsonPath('data.0.produk', 'Pertalite RON 90 (JBKP)')
+            ->assertJsonPath('data.0.berlaku_mulai', '2022-09-03')
+            ->assertJsonPath('data.0.berlaku_sampai', null);
 
-        Http::assertSent(fn (Request $request) => $request->url() === 'https://use.apiindonesia.id/api/v1/energi/bbm'
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://use.apiindonesia.id/api/v1/energi/bbm?tanggal=2026-11-25'
             && $request->hasHeader('x-api-key', 'test-api-key'));
+    }
+
+    public function test_energy_data_can_be_requested_for_a_reference_date(): void
+    {
+        Config::set('services.api_indonesia.key', 'test-api-key');
+        Http::preventStrayRequests();
+
+        Http::fake([
+            'https://use.apiindonesia.id/api/v1/energi/tarif-listrik*' => Http::response([
+                'success' => true,
+                'data' => [
+                    [
+                        'golongan' => 'R-1/TR',
+                        'periode_mulai' => '2026-10-01',
+                        'periode_selesai' => '2026-12-31',
+                    ],
+                ],
+                'meta' => ['tanggal' => '2026-11-25'],
+            ]),
+        ]);
+
+        $this->getJson('/api/energi/tarif-listrik?tanggal=2026-11-25')
+            ->assertOk()
+            ->assertJsonPath('data.0.periode_mulai', '2026-10-01')
+            ->assertJsonPath('data.0.periode_selesai', '2026-12-31');
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://use.apiindonesia.id/api/v1/energi/tarif-listrik?tanggal=2026-11-25'
+            && $request->hasHeader('x-api-key', 'test-api-key'));
+    }
+
+    public function test_energy_data_rejects_an_invalid_reference_date(): void
+    {
+        Config::set('services.api_indonesia.key', 'test-api-key');
+        Http::preventStrayRequests();
+
+        $this->getJson('/api/energi/bbm?tanggal=2026-02-31')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tanggal']);
+
+        Http::assertNothingSent();
     }
 
     public function test_energy_data_reports_missing_api_key(): void

@@ -35,6 +35,8 @@ The API key is used by Laravel and is not sent to the browser. The app proxies:
 
 The matching local routes are `/api/energi/tarif-listrik` and `/api/energi/bbm`. If Laravel configuration is cached, run `php artisan config:clear` after changing the API key. See the [API Indonesia energy documentation](https://docs.apiindonesia.id/#energi) for authentication, source attribution, and data details.
 
+On the dashboard, choose a reference date to see the electricity tariffs and fuel prices that applied on that date. Each row shows its start and end dates; an empty end date means the source has no recorded end date. The date selector uses the API's `tanggal` query parameter.
+
 ## Working with files
 
 - Export the visible, filtered energy data as an Excel `.xlsx` workbook.

@@ -86,10 +86,18 @@
             <div class="section-heading">
                 <div>
                     <div class="section-kicker"><span>01</span> DASHBOARD ENERGI</div>
-                    <h2>Data terbaru, <span>langsung dari sumber.</span></h2>
+                    <h2>Data energi, <span>sesuai tanggal acuan.</span></h2>
                 </div>
                 <button class="button button-outline" type="button" data-refresh><span class="refresh-icon">↻</span> Perbarui data</button>
             </div>
+
+            <form class="date-selector" data-effective-date-form>
+                <label for="effective-date">Tampilkan tarif dan harga yang berlaku pada</label>
+                <input id="effective-date" type="date" required data-effective-date>
+                <button class="button button-primary button-small" type="submit">Terapkan tanggal</button>
+                <button class="button button-light button-small" type="button" data-effective-date-today>Hari ini</button>
+                <span>Rentang tanggal berlaku tiap data ditampilkan pada tabel.</span>
+            </form>
 
             <div class="energy-tabs" role="tablist" aria-label="Pilih data energi">
                 <button class="energy-tab is-active" type="button" role="tab" aria-selected="true" data-energy-tab="tarif-listrik"><span class="tab-icon">ϟ</span> Tarif listrik PLN</button>
@@ -143,7 +151,7 @@
 
                 <article class="panel data-panel">
                     <div class="data-panel-head">
-                        <div><span class="panel-eyebrow">DATASET</span><h3 data-table-title>Tarif listrik yang berlaku</h3></div>
+                        <div><span class="panel-eyebrow">DATASET</span><h3 data-table-title>Tarif listrik yang berlaku</h3><span class="dataset-period" data-effective-date-label></span></div>
                         <div class="data-actions">
                             <button class="tool-button" type="button" data-export-excel title="Unduh workbook Excel"><span>↓</span> Ekspor Excel</button>
                             <button class="tool-button" type="button" data-download-template title="Unduh template Excel"><span>▤</span> Template</button>
@@ -160,6 +168,9 @@
                         <label class="select-filter"><span>Kategori</span>
                             <select aria-label="Filter berdasarkan kategori" data-category-filter><option value="">Semua kategori</option></select>
                         </label>
+                        <label class="select-filter"><span>Tanggal mulai</span>
+                            <select aria-label="Filter berdasarkan tanggal mulai berlaku" data-validity-filter><option value="">Semua tanggal</option></select>
+                        </label>
                         <span class="table-count" data-table-count></span>
                     </div>
                     <div class="table-scroll">
@@ -172,7 +183,7 @@
                         </div>
                     </div>
                     <div class="table-footer"><span data-page-summary></span><div class="pagination"><button type="button" data-page-prev aria-label="Halaman sebelumnya">←</button><span data-page-number></span><button type="button" data-page-next aria-label="Halaman berikutnya">→</button></div></div>
-                    <div class="data-attribution" data-attribution>Data dan atribusi disediakan oleh API Indonesia. Tarif dapat berubah mengikuti kebijakan yang berlaku.</div>
+                    <div class="data-attribution" data-attribution>Data dan atribusi disediakan oleh API Indonesia. Periode berlaku mengacu pada tanggal mulai dan akhir di setiap baris; tanggal akhir kosong berarti belum ada tanggal akhir yang tercatat.</div>
                     <div class="import-notice" data-import-notice hidden><span>◷</span> Menampilkan file lokal: <strong data-import-name></strong><button type="button" data-restore-api>Kembali ke data API</button></div>
                     <div class="workflow-status" role="status" aria-live="polite" data-workflow-status hidden></div>
                 </article>

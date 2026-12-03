@@ -7,6 +7,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Models\Article;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -52,7 +53,10 @@ Route::prefix('admin')
     });
 
 $proxyEnergyEndpoint = static function (string $endpoint) {
-    return static function () use ($endpoint) {
+    return static function (Request $request) use ($endpoint) {
+        $query = $request->validate([
+            'tanggal' => ['sometimes', 'required', 'date_format:Y-m-d'],
+        ]);
         $apiKey = config('services.api_indonesia.key');
 
         if (blank($apiKey)) {
@@ -66,7 +70,7 @@ $proxyEnergyEndpoint = static function (string $endpoint) {
                 ->withHeaders(['x-api-key' => $apiKey])
                 ->connectTimeout(3)
                 ->timeout(12)
-                ->get("https://use.apiindonesia.id/api/v1/energi/{$endpoint}");
+                ->get("https://use.apiindonesia.id/api/v1/energi/{$endpoint}", $query);
         } catch (ConnectionException) {
             return response()->json([
                 'message' => 'API Indonesia tidak dapat dijangkau untuk data energi.',
